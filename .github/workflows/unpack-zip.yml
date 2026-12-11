@@ -1,0 +1,117 @@
+name: Unpack zip
+
+# Розпаковує zip-проєкт, який ви завантажили в репозиторій: кладе файли в гілку, ставить workflow збірки
+# з самого zip (для цього потрібен секрет PUSH_TOKEN) і запускає збірку.
+#  - push zip у гілку X               -> проєкт розпаковується в ту саму гілку X;
+#  - Run workflow + target=нова гілка -> проєкт іде в нову гілку (можна з pull request);
+#  - у zip є папка branches/<імʼя>/   -> кожна така папка стає окремою гілкою <імʼя>.
+on:
+  workflow_dispatch:
+    inputs:
+      zip:
+        description: Шлях до zip у репозиторії
+        default: Tact-Kotlin.zip
+      base:
+        description: Гілка, де лежить zip
+        default: main
+      target:
+        description: Гілка, куди розпакувати (порожньо = та сама; нова гілка створюється з base)
+        default: ""
+      open_pr:
+        description: Відкрити pull request у base (лише для нової гілки)
+        type: boolean
+        default: false
+  push:
+    paths: ['Tact-Kotlin.zip']
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: unpack-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  unpack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ZIP: ${{ inputs.zip || 'Tact-Kotlin.zip' }}
+      BASE: ${{ inputs.base || github.ref_name }}
+      TARGET_IN: ${{ inputs.target }}
+      OPEN_PR: ${{ inputs.open_pr }}
+      HAVE_PAT: ${{ secrets.PUSH_TOKEN != '' }}
+      GH_TOKEN: ${{ secrets.PUSH_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.base || github.ref_name }}
+          token: ${{ secrets.PUSH_TOKEN || github.token }}
+          fetch-depth: 0
+
+      - name: Unpack
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ ! -f "$ZIP" ]; then
+            echo "::notice::$ZIP not found on $BASE, nothing to unpack."
+            exit 0
+          fi
+
+          work="$RUNNER_TEMP/unz"
+          rm -rf "$work"; mkdir -p "$work"
+          unzip -q -o "$ZIP" -d "$work"
+
+          # A single top-level folder inside the zip is the project root.
+          shopt -s dotglob nullglob
+          items=("$work"/*)
+          src="$work"
+          if [ "${#items[@]}" -eq 1 ] && [ -d "${items[0]}" ]; then src="${items[0]}"; fi
+
+          protect=(":(exclude)$ZIP" ":(exclude).github/workflows/unpack-zip.yml")
+          if [ "$HAVE_PAT" != "true" ]; then
+            protect+=(":(exclude).github/workflows")
+            echo "::warning title=PUSH_TOKEN missing::Workflow files from the zip are NOT installed: the default token may not change .github/workflows. Add the PUSH_TOKEN secret (see README)."
+          fi
+
+          apply() { # $1 = folder with the new content, $2 = branch to push
+            git rm -rq --ignore-unmatch -- . "${protect[@]}" || true   # drop the old files, keep the zip and this workflow
+            rm -f "$1/.github/workflows/unpack-zip.yml"
+            if [ "$HAVE_PAT" != "true" ]; then rm -rf "$1/.github/workflows"; fi
+            cp -a "$1"/. ./
+            chmod +x gradlew tools/*.sh tools/tests/*.sh tools/*.py 2>/dev/null || true
+            rm -f "$ZIP"
+            git add -A
+            git update-index --chmod=+x gradlew tools/*.sh tools/tests/*.sh tools/*.py 2>/dev/null || true
+            if git diff --cached --quiet; then echo "No changes for branch $2."; return 0; fi
+            git commit -q -m "Unpack $ZIP into $2"
+            git push origin "HEAD:refs/heads/$2"
+            echo "Pushed branch $2."
+          }
+
+          if [ -d "$src/branches" ] && compgen -G "$src/branches/*/" >/dev/null; then
+            base_sha="$(git rev-parse HEAD)"
+            for d in "$src"/branches/*/; do
+              name="$(basename "$d")"
+              [[ "$name" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::Bad branch name: $name"; exit 1; }
+              git switch -q -C "$name" "$base_sha"
+              apply "$d" "$name"
+            done
+          else
+            target="${TARGET_IN:-$BASE}"
+            if [ "$target" != "$BASE" ]; then
+              [[ "$target" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::Bad branch name: $target"; exit 1; }
+              if git ls-remote --exit-code --heads origin "$target" >/dev/null 2>&1; then
+                echo "::error::Branch $target already exists. Pick a new name."
+                exit 1
+              fi
+              git switch -q -c "$target"
+            fi
+            apply "$src" "$target"
+            if [ "$target" != "$BASE" ] && [ "$OPEN_PR" = "true" ]; then
+              gh pr create --base "$BASE" --head "$target" --title "Unpack $ZIP" --body "Project unpacked from $ZIP."
+            fi
+          fi
