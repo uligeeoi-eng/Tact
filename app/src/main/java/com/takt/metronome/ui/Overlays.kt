@@ -82,7 +82,7 @@ fun TempoSheet(model: AppModel) {
     val p = LocalPal.current
     val bpm = model.s.bpm
     Box(
-        Modifier.fillMaxSize().background(Color(0x8C000000)).swallowTouches().clickable(interactionSource = MutableInteractionSource(), indication = null) { model.sheetOpen = false },
+        Modifier.fillMaxSize().background(Color(0x8C000000)).swallowTouches().clickable(interactionSource = null, indication = null) { model.sheetOpen = false },
         contentAlignment = Alignment.BottomCenter
     ) {
         val shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
