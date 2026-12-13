@@ -145,20 +145,37 @@ private fun Pads(model: AppModel) {
 
 // ───────────────────────────────── hero ─────────────────────────────────
 
-/** Geometry of the pendulum in pixels. Distances are measured along the arm from the pivot (bottom centre). */
+/**
+ * Geometry of the pendulum picture in pixels, modelled on a classic pyramid (Maelzel) metronome,
+ * about 11.4 x 21.6 cm. Every part is a fraction of the case height [bh], so proportions never
+ * depend on the screen. "f" is a height above the bottom of the case in fractions of [bh].
+ */
 private class Geo(val w: Float, val h: Float, dp: Float) {
     val cx = w / 2
-    val armH = h - 62 * dp
-    val wt = 12 * dp
-    val wb = 76 * dp
-    val wh = 28 * dp
-    val ww = 42 * dp
-    val travel = armH - wt - wb
-    val slow = armH - wt - wh / 2
-    val fast = slow - travel
-    fun dist(bpm: Int) = slow - (bpm - Bpm.MIN).toFloat() / (Bpm.MAX - Bpm.MIN) * travel
-    /** y (hero coordinates) of the weight centre when the arm is vertical: the scale is printed along it. */
-    fun yOf(bpm: Int) = (h - armH) + wt + (bpm - Bpm.MIN).toFloat() / (Bpm.MAX - Bpm.MIN) * travel + wh / 2
+    val floor = h - 8 * dp
+    /** Case height: the space under the tempo row also holds the feet, the plinth and the rod tip. */
+    val bh = (floor - 64 * dp) / 1.12f
+    val bottom = floor - .08f * bh                     // under it: plinth and feet
+    fun yAt(f: Float) = bottom - f * bh
+    val baseW = .54f * bh                              // case width at the bottom
+    val topW = .21f * bh                               // and at the top
+    fun halfAt(f: Float) = (baseW - (baseW - topW) * f) / 2
+
+    val pivotY = yAt(.14f)
+    val rod = pivotY - yAt(1.04f)                      // rod length above the pivot
+    val ww = .095f * bh                                // sliding weight: top width
+    val wwb = .068f * bh                              // bottom width
+    val wh = .085f * bh
+    /** As on the real thing the tempo is read at the TOP edge of the weight: between f = .89 and f = .30. */
+    private val slowTop = pivotY - yAt(.89f)
+    private val fastTop = pivotY - yAt(.30f)
+    /** Distance from the pivot to the weight centre, along the arm. */
+    val slow = slowTop - wh / 2
+    val fast = fastTop - wh / 2
+    private fun frac(bpm: Int) = (bpm - Bpm.MIN).toFloat() / (Bpm.MAX - Bpm.MIN)
+    fun dist(bpm: Int) = slow - frac(bpm) * (slow - fast)
+    /** y of the scale mark for [bpm]: where the top edge of the weight is when the arm is vertical. */
+    fun yOf(bpm: Int) = pivotY - dist(bpm) - wh / 2
 }
 
 @Composable
@@ -184,10 +201,10 @@ private fun Hero(model: AppModel) {
                     val g = Geo(size.width.toFloat(), size.height.toFloat(), dp)
                     fun along(pos: Offset): Float {
                         val a = Math.toRadians(v.armDeg.toDouble())
-                        return ((pos.x - g.cx) * sin(a) - (pos.y - g.h) * cos(a)).toFloat()
+                        return ((pos.x - g.cx) * sin(a) - (pos.y - g.pivotY) * cos(a)).toFloat()
                     }
                     val a0 = Math.toRadians(v.armDeg.toDouble())
-                    val lateral = ((down.position.x - g.cx) * cos(a0) + (down.position.y - g.h) * sin(a0)).toFloat()
+                    val lateral = ((down.position.x - g.cx) * cos(a0) + (down.position.y - g.pivotY) * sin(a0)).toFloat()
                     val r = g.dist(model.s.bpm)
                     val d0 = along(down.position)
                     if (abs(d0 - r) > g.wh / 2 + 14 * dp || abs(lateral) > g.ww / 2 + 20 * dp) return@awaitEachGesture
@@ -245,71 +262,71 @@ private fun Hero(model: AppModel) {
 private fun heroHeight(vis: Vis, screenH: Int): Float =
     if (vis == Vis.OFF) 92f else (screenH * .33f).coerceIn(236f, 400f)
 
-/** The metronome drawn as a technical drawing: outline, fine scale, plain arm and weight. */
+/** A pyramid metronome with the cover off, as a flat line drawing: case, scale plate, rod, sliding weight, key. */
 private fun DrawScope.drawPendulum(s: Settings, armDeg: Float, dragging: Boolean, p: Pal, tm: TextMeasurer) {
     val dp = density
     val g = Geo(size.width, size.height, dp)
-    val h = g.h
     val cx = g.cx
-    val hair = 1 * dp
+    val bh = g.bh
+    val line = Stroke(1.5f * dp)
 
-    // body outline (trapezoid)
-    val bh = .667f * h
-    val bw = .587f * h
-    val bBottom = h - 8 * dp
-    val bTop = h - bh
-    val bLeft = cx - bw / 2
-    val body = Path().apply {
-        moveTo(bLeft + bw * .27f, bTop); lineTo(bLeft + bw * .73f, bTop); lineTo(bLeft + bw, bBottom); lineTo(bLeft, bBottom); close()
+    /** A shape symmetric about the middle: half widths at the lower and the upper y. */
+    fun trapezoid(y0: Float, half0: Float, y1: Float, half1: Float) = Path().apply {
+        moveTo(cx - half0, y0); lineTo(cx - half1, y1); lineTo(cx + half1, y1); lineTo(cx + half0, y0); close()
     }
-    drawPath(body, p.sf2)
-    drawPath(body, p.hbtnb, style = Stroke(1.5f * dp))
+    fun solid(path: Path, fill: Color) { drawPath(path, fill); drawPath(path, p.hbtnb, style = line) }
 
-    // scale: a tick every 10 BPM, longer every 20
-    var b = Bpm.MIN
+    // winding key on the right side (drawn first: the case covers the root of its shaft)
+    val keyY = g.yAt(.30f)
+    val side = cx + g.halfAt(.30f)
+    drawLine(p.hbtnb, Offset(side - 2 * dp, keyY), Offset(side + .050f * bh, keyY), .022f * bh)
+    drawRoundRect(p.hbtnb, Offset(side + .050f * bh, keyY - .050f * bh), Size(.028f * bh, .100f * bh), CornerRadius(.014f * bh))
+
+    // feet, plinth, pyramid case and its cap
+    val feetY = g.floor - .02f * bh
+    for (x in floatArrayOf(cx - .24f * bh, cx + .19f * bh)) drawRect(p.hbtnb, Offset(x, feetY), Size(.05f * bh, g.floor - feetY))
+    solid(trapezoid(feetY, .285f * bh, g.bottom, .280f * bh), p.sf2)
+    solid(trapezoid(g.bottom, g.halfAt(0f), g.yAt(1f), g.halfAt(1f)), p.sf2)
+    solid(trapezoid(g.yAt(1f), g.halfAt(1f), g.yAt(1.03f), .045f * bh), p.sf2)
+
+    // scale plate behind the rod
+    val plate = trapezoid(g.yAt(.22f), .178f * bh, g.yAt(.93f), .113f * bh)
+    drawPath(plate, p.sf)
+    drawPath(plate, p.ln, style = line)
+
+    // scale: marks every 20 BPM, numbers alternate left and right of the rod
+    val size10 = (9f * bh / 200f).coerceAtLeast(7f * dp)
+    val style = TextStyle(color = p.mu, fontSize = size10.toSp(), fontFeatureSettings = "tnum")
+    var b = 40
+    var left = true
     while (b <= Bpm.MAX) {
         val y = g.yOf(b)
-        if (y >= bTop + 10 * dp && y <= bBottom - 28 * dp) {
-            val major = (b - Bpm.MIN) % 20 == 0
-            val len = (if (major) 14f else 7f) * dp
-            val c = if (major) p.hmu else p.hln
-            drawLine(c, Offset(cx - 9 * dp - len, y), Offset(cx - 9 * dp, y), hair)
-            drawLine(c, Offset(cx + 9 * dp, y), Offset(cx + 9 * dp + len, y), hair)
-        }
-        b += 10
-    }
-    // numerals
-    val k = bh / 200f
-    val style = TextStyle(color = p.hmu, fontSize = (10f * k).toSp(), fontFeatureSettings = "tnum")
-    for (n in intArrayOf(60, 100, 140, 180, 220, 260, 300)) {
-        val lay = tm.measure(n.toString(), style)
-        drawText(lay, topLeft = Offset(bLeft + 62 * k - lay.size.width, g.yOf(n) + 3.5f * k - lay.firstBaseline))
+        val sign = if (left) -1f else 1f
+        val lay = tm.measure(b.toString(), style)
+        // numbers stay clear of the weight as it slides past
+        val x = if (left) cx - g.ww / 2 - dp - lay.size.width else cx + g.ww / 2 + dp
+        drawText(lay, topLeft = Offset(x, y - lay.size.height / 2f))
+        drawLine(p.hmu, Offset(cx + sign * 2 * dp, y), Offset(cx + sign * 4 * dp, y), 1 * dp)
+        left = !left
+        b += 20
     }
 
-    // base line
-    val baseW = .787f * h
-    drawLine(p.hbtnb, Offset(cx - baseW / 2, bBottom), Offset(cx + baseW / 2, bBottom), 2 * dp)
-
-    // arm + weight
-    rotate(armDeg, pivot = Offset(cx, h)) {
-        val pivotY = h - 20 * dp
-        drawLine(p.tx, Offset(cx, h - g.armH), Offset(cx, pivotY), 2 * dp)
-        val wy = h - g.dist(s.bpm) - g.wh / 2
-        val wx = cx - g.ww / 2
-        val corner = CornerRadius(2 * dp)
-        drawRoundRect(p.ac, Offset(wx, wy), Size(g.ww, g.wh), corner)
-        // reading mark across the middle of the weight
-        drawLine(p.on, Offset(wx + 6 * dp, wy + g.wh / 2), Offset(wx + g.ww - 6 * dp, wy + g.wh / 2), 1.5f * dp)
-        if (dragging) drawRoundRect(
-            p.ac, Offset(wx - 4 * dp, wy - 4 * dp), Size(g.ww + 8 * dp, g.wh + 8 * dp), corner, style = Stroke(1.5f * dp)
-        )
+    // rod and weight swing around the pivot
+    rotate(armDeg, pivot = Offset(cx, g.pivotY)) {
+        drawLine(p.tx, Offset(cx, g.pivotY - g.rod), Offset(cx, g.pivotY), 2.5f * dp, StrokeCap.Round)
+        val cy = g.pivotY - g.dist(s.bpm)
+        val top = cy - g.wh / 2
+        val weight = trapezoid(top + g.wh, g.wwb / 2, top, g.ww / 2)
+        drawPath(weight, p.ac)
+        drawCircle(p.on, .011f * bh, Offset(cx, cy))
+        if (dragging) drawPath(trapezoid(top + g.wh + 4 * dp, g.wwb / 2 + 4 * dp, top - 4 * dp, g.ww / 2 + 4 * dp), p.ac, style = line)
     }
 
-    // pivot
-    val pc = Offset(cx, h - 20 * dp)
-    drawCircle(p.sf2, 7 * dp, pc)
-    drawCircle(p.tx, 7 * dp, pc, style = Stroke(2 * dp))
-    drawCircle(p.tx, 2 * dp, pc)
+    // pivot axle
+    val pc = Offset(cx, g.pivotY)
+    drawCircle(p.sf2, .032f * bh, pc)
+    drawCircle(p.tx, .032f * bh, pc, style = line)
+    drawCircle(p.tx, .010f * bh, pc)
 }
 
 /** The "ring" and "bar" pictures: the bar as a circle or a line with a moving cursor. */
