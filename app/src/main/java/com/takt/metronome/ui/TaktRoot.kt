@@ -38,7 +38,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -103,7 +102,7 @@ fun TaktRoot(model: AppModel) {
 
     CompositionLocalProvider(LocalPal provides pal) {
         MaterialTheme(colorScheme = scheme) {
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(pal.bg2, pal.bg)))) {
+            Box(Modifier.fillMaxSize().background(pal.bg)) {
                 val maxW = if (cfg.screenWidthDp >= 700) 620.dp else 480.dp
                 Column(
                     Modifier.align(Alignment.TopCenter).widthIn(max = maxW).fillMaxSize()
@@ -139,7 +138,7 @@ private fun NavBar(model: AppModel) {
     val p = LocalPal.current
     val cfg = LocalConfiguration.current
     val labelSize = min(10.5f, max(9f, cfg.screenWidthDp * .0285f)).sp
-    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(p.sf2, p.sf)))) {
+    Row(Modifier.fillMaxWidth().background(p.sf2).drawBehind { drawRect(p.ln, Offset.Zero, Size(size.width, 1.dp.toPx())) }) {
         for (i in 0..4) {
             val on = model.tab == i
             val c = if (on) p.act else p.mu
@@ -150,7 +149,7 @@ private fun NavBar(model: AppModel) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 NavIcon(i, c)
-                Txt(model.t("n$i"), color = c, size = labelSize, weight = if (on) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+                Txt(model.t("n$i"), color = c, size = labelSize, weight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
             }
         }
     }

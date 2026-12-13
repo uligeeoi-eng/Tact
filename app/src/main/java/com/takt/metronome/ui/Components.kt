@@ -37,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
@@ -64,22 +63,22 @@ fun Txt(
 fun Muted(text: String, modifier: Modifier = Modifier, size: TextUnit = 14.sp, align: TextAlign? = null) =
     Txt(text, modifier, LocalPal.current.mu, size, align = align)
 
-/** Rounded surface card. */
+/** Flat surface card with a hairline border. */
 @Composable
 fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val p = LocalPal.current
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(26.dp))
-            .background(Brush.verticalGradient(listOf(p.sf2, p.sf)))
-            .border(1.dp, p.ln, RoundedCornerShape(26.dp))
-            .padding(18.dp)
+            .clip(RoundedCornerShape(Rad.panel))
+            .background(p.sf2)
+            .border(1.dp, p.ln, RoundedCornerShape(Rad.panel))
+            .padding(16.dp)
     ) { content() }
 }
 
 @Composable
-fun H2(text: String) = Txt(text, Modifier.padding(bottom = 6.dp), size = 18.sp, weight = FontWeight.Bold)
+fun H2(text: String) = Txt(text, Modifier.padding(bottom = 6.dp), size = 17.sp, weight = FontWeight.SemiBold)
 
 /** Expandable card (the "details" element of the original). */
 @Composable
@@ -91,7 +90,7 @@ fun Details(title: String, content: @Composable () -> Unit) {
             Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }.heightIn(min = 40.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Txt(title, Modifier.weight(1f), size = 17.sp, weight = FontWeight.Bold)
+            Txt(title, Modifier.weight(1f), size = 16.sp, weight = FontWeight.SemiBold)
             Txt(if (open) "▾" else "▸", color = p.mu, size = 18.sp)
         }
         if (open) { Column(Modifier.padding(top = 8.dp)) { content() } }
@@ -103,15 +102,13 @@ fun TButton(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, small: Boolean = false, enabled: Boolean = true
 ) {
     val p = LocalPal.current
-    val shape = RoundedCornerShape(17.dp)
-    val bg = if (primary) Modifier.background(Brush.verticalGradient(listOf(p.hi, p.ac)), shape)
-    else Modifier.background(Brush.verticalGradient(listOf(p.sf2, p.sf)), shape)
+    val shape = RoundedCornerShape(Rad.control)
     Box(
         modifier
             .heightIn(min = if (small) 38.dp else 50.dp)
             .clip(shape)
-            .then(bg)
-            .border(1.dp, if (primary) p.ac else p.ln, shape)
+            .background(if (primary) p.ac else p.sf2, shape)
+            .border(1.dp, if (primary) p.ac else p.hbtnb, shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = if (small) 14.dp else 18.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
@@ -129,17 +126,17 @@ fun Chips(content: @Composable () -> Unit) {
 @Composable
 fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
     val p = LocalPal.current
-    val shape = RoundedCornerShape(50)
+    val shape = RoundedCornerShape(Rad.control)
     Box(
         Modifier
             .heightIn(min = 40.dp)
             .clip(shape)
-            .background(if (on) p.ac else p.sf2, shape)
+            .background(if (on) p.ac else p.sf, shape)
             .border(1.dp, if (on) p.ac else p.ln, shape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
-    ) { Txt(text, color = if (on) p.on else p.tx, size = 14.sp, weight = if (on) FontWeight.Bold else FontWeight.Normal) }
+    ) { Txt(text, color = if (on) p.on else p.tx, size = 14.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Normal) }
 }
 
 /** A labelled drop-down. */
@@ -150,7 +147,7 @@ fun <T> Select(label: String, current: T, options: List<Pair<T, String>>, onPick
     Column(modifier) {
         Txt(label, color = p.mu, size = 13.sp, modifier = Modifier.padding(bottom = 4.dp))
         Box {
-            val shape = RoundedCornerShape(14.dp)
+            val shape = RoundedCornerShape(Rad.control)
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(shape).background(p.sf, shape).border(1.dp, p.ln, shape)
                     .clickable(role = Role.DropdownList) { open = true }.padding(horizontal = 14.dp),
@@ -217,7 +214,7 @@ fun NumField(label: String, value: Int, min: Int, max: Int, onChange: (Int) -> U
     }
     Column(modifier) {
         Txt(label, color = p.mu, size = 13.sp, modifier = Modifier.padding(bottom = 4.dp))
-        val shape = RoundedCornerShape(14.dp)
+        val shape = RoundedCornerShape(Rad.control)
         BasicTextField(
             value = text,
             onValueChange = { raw ->
@@ -239,7 +236,7 @@ fun NumField(label: String, value: Int, min: Int, max: Int, onChange: (Int) -> U
 @Composable
 fun TextInput(value: String, onChange: (String) -> Unit, placeholder: String, onDone: () -> Unit, modifier: Modifier = Modifier) {
     val p = LocalPal.current
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(Rad.control)
     BasicTextField(
         value = value, onValueChange = { onChange(it.take(40)) }, singleLine = true,
         textStyle = TextStyle(color = p.tx, fontSize = 16.sp), cursorBrush = SolidColor(p.ac),

@@ -75,7 +75,7 @@ fun TunerTab(model: AppModel) {
                     drawStaff(bass, Clefs.BASS_D_BOTTOM, dn?.first, dn?.second == true, p, tm)
                 }
                 Column(Modifier.width(104.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Txt(name, size = 48.sp, weight = FontWeight.Bold, align = TextAlign.Center, maxLines = 1)
+                    Txt(name, size = 48.sp, weight = FontWeight.Medium, align = TextAlign.Center, maxLines = 1)
                     Muted(hzText, size = 13.sp, align = TextAlign.Center)
                 }
                 Canvas(Modifier.weight(1f).aspectRatio(120f / 160f).semantics { contentDescription = model.t("tn_treble") }) {
@@ -87,12 +87,12 @@ fun TunerTab(model: AppModel) {
             Box(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 20.dp, bottom = 10.dp)) {
                 Canvas(Modifier.fillMaxWidth().height(10.dp)) {
                     val w = size.width; val h = size.height
-                    drawRoundRect(p.tr, Offset.Zero, Size(w, h), CornerRadius(5.dp.toPx()))
+                    drawRoundRect(p.tr, Offset.Zero, Size(w, h), CornerRadius(1.dp.toPx()))
                     drawRect(p.ok.copy(alpha = .38f), Offset(w * .46f, 0f), Size(w * .08f, h))
                     drawLine(p.mu, Offset(w / 2, -6.dp.toPx()), Offset(w / 2, h + 6.dp.toPx()), 2.dp.toPx())
                     if (m != null) {
                         val nx = w * (50f + cents.coerceIn(-50, 50)) / 100f
-                        drawRoundRect(if (ok) p.ok else p.ac, Offset(nx - 4.dp.toPx(), -6.dp.toPx()), Size(8.dp.toPx(), 22.dp.toPx()), CornerRadius(4.dp.toPx()))
+                        drawRoundRect(if (ok) p.ok else p.ac, Offset(nx - 4.dp.toPx(), -6.dp.toPx()), Size(8.dp.toPx(), 22.dp.toPx()), CornerRadius(1.dp.toPx()))
                     }
                 }
             }
@@ -154,8 +154,8 @@ private fun History(model: AppModel, bass: Path, treble: Path, tm: TextMeasurer)
     val hist = model.hist
     val w = maxOf(300f, HG_X0 + hist.size * HG_DX + 24f)
     LaunchedEffect(hist.size) { delay(40); scroll.scrollTo(scroll.maxValue) }
-    val shape = RoundedCornerShape(18.dp)
-    Row(Modifier.fillMaxWidth().height(176.dp).clip(shape).background(p.sf2, shape).border(1.dp, p.ln, shape)) {
+    val shape = RoundedCornerShape(Rad.panel)
+    Row(Modifier.fillMaxWidth().height(176.dp).clip(shape).background(p.sf, shape).border(1.dp, p.ln, shape)) {
         Canvas(Modifier.width((56f * 176f / HG_H).dp).height(176.dp).semantics { contentDescription = model.t("tn_hist") }) {
             val k = size.height / HG_H
             histLines(p, k, 6f, 56f)

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -60,13 +59,14 @@ fun SettingsTab(model: AppModel) {
         }
         Card {
             H2(model.t("pal") + ": " + model.t("pal_${s.pal}"))
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Chips {
                 PALETTES.forEach { (key, c) ->
                     val col = Color(0xFF000000.toInt() or (if (p.light) c[3] else c[0]))
                     val on = key == s.pal
+                    val swatch = RoundedCornerShape(Rad.control)
                     Box(
-                        Modifier.size(34.dp).clip(CircleShape).background(col, CircleShape)
-                            .border(if (on) 3.dp else 1.dp, if (on) p.tx else p.ln, CircleShape)
+                        Modifier.size(40.dp).clip(swatch).background(col, swatch)
+                            .border(if (on) 3.dp else 1.dp, if (on) p.mu else p.ln, swatch)
                             .semantics { contentDescription = model.t("pal_$key") }
                             .clickable { model.update { it.copy(pal = key) } }
                     )

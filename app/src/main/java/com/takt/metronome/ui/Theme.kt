@@ -5,19 +5,32 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.dp
 import com.takt.metronome.PALETTES
 import kotlin.math.max
 import kotlin.math.min
 
-/** All colours of the UI for one theme + colour scheme. */
+/** Corner radii of the whole UI: small and only two of them. */
+object Rad {
+    val panel = 6.dp
+    val control = 4.dp
+}
+
+/** All colours of the UI for one theme + colour scheme. Surfaces are flat: no gradients. */
 @Immutable
 class Pal(
     val light: Boolean,
-    val bg: Color, val bg2: Color, val sf: Color, val sf2: Color, val tx: Color, val mu: Color,
-    val ac: Color, val hi: Color, val lo: Color, val ln: Color, val on: Color, val act: Color,
-    val k1: Color, val k2: Color, val ok: Color, val tr: Color,
-    val hmu: Color, val hln: Color, val h1: Color, val h2: Color, val hbd: Color, val hbpm: Color,
-    val hbtn: Color, val hbtnb: Color
+    val bg: Color,      // page
+    val sf: Color,      // inset: fields, wells
+    val sf2: Color,     // raised: cards, bars, buttons
+    val tx: Color, val mu: Color,
+    val ac: Color, val hi: Color, val lo: Color,
+    val ln: Color,      // hairlines
+    val on: Color,      // text on the accent
+    val act: Color,     // accent used as text
+    val ok: Color,
+    val tr: Color,      // slider and meter tracks
+    val hmu: Color, val hln: Color, val hbd: Color, val hbtnb: Color
 )
 
 private fun rgb(v: Int) = Color(0xFF000000.toInt() or v)
@@ -28,7 +41,7 @@ private fun contrast(a: Color, b: Color): Float {
 }
 
 private fun onColor(c: Color): Color {
-    val dark = rgb(0x1a0e00); val white = Color.White
+    val dark = rgb(0x111214); val white = Color.White
     return if (contrast(dark, c) >= contrast(white, c)) dark else white
 }
 
@@ -41,28 +54,26 @@ private fun textAccent(ac: Color, bg: Color): Color {
 }
 
 fun makePal(light: Boolean, palKey: String): Pal {
-    val p = PALETTES[palKey] ?: PALETTES.getValue("orange")
+    val p = PALETTES[palKey] ?: PALETTES.getValue("mono")
     val i = if (light) 3 else 0
     val ac = rgb(p[i]); val hi = rgb(p[i + 1]); val lo = rgb(p[i + 2])
     return if (!light) {
-        val bg = rgb(0x121316)
+        val bg = rgb(0x0f1011)
         Pal(
-            false, bg, rgb(0x1d1e24), rgb(0x1c1d22), rgb(0x27282f), rgb(0xf1f2f5), rgb(0x9a9ea9),
-            ac, hi, lo, rgb(0x31333b), onColor(ac), textAccent(ac, bg),
-            rgb(0x3a3b43), rgb(0x17181b), rgb(0x4ade80), rgb(0x34363e),
-            rgb(0x9da0ab), rgb(0x3a3c45), rgb(0x07080b), rgb(0x1a1b21), rgb(0x33353d), rgb(0xfff3e4),
-            Color(1f, 1f, 1f, .06f), rgb(0x4a4c56)
+            light = false, bg = bg, sf = rgb(0x121315), sf2 = rgb(0x17181b),
+            tx = rgb(0xecedef), mu = rgb(0x8f949c), ac = ac, hi = hi, lo = lo, ln = rgb(0x2c2f34),
+            on = onColor(ac), act = textAccent(ac, bg), ok = rgb(0x4ade80), tr = rgb(0x33363b),
+            hmu = rgb(0x8f949c), hln = rgb(0x3a3e44), hbd = rgb(0x2c2f34), hbtnb = rgb(0x43474e)
         )
     } else {
-        val bg = rgb(0xe6e3dd)
+        val bg = rgb(0xeeeff0)
         Pal(
-            true, bg, rgb(0xf3f1ed), rgb(0xfbfaf8), rgb(0xf1eee9), rgb(0x1c1a17), rgb(0x67625a),
-            ac, hi, lo, rgb(0xd8d3ca), onColor(ac), textAccent(ac, bg),
-            rgb(0xfffefc), rgb(0xe3ded5), rgb(0x1f7a45), rgb(0xd6d1c8),
-            rgb(0x6f6a62), rgb(0xd6d1c8), rgb(0xfdfcfa), rgb(0xece8e1), rgb(0xd3cdc3), rgb(0x1c1a17),
-            Color(.16f, .12f, .06f, .05f), rgb(0xc9c3b8)
+            light = true, bg = bg, sf = rgb(0xf6f7f8), sf2 = rgb(0xffffff),
+            tx = rgb(0x141517), mu = rgb(0x585d64), ac = ac, hi = hi, lo = lo, ln = rgb(0xcdd0d4),
+            on = onColor(ac), act = textAccent(ac, bg), ok = rgb(0x1f7a45), tr = rgb(0xd3d6da),
+            hmu = rgb(0x6a6f76), hln = rgb(0xc4c8cd), hbd = rgb(0xcdd0d4), hbtnb = rgb(0xaeb2b8)
         )
     }
 }
 
-val LocalPal = staticCompositionLocalOf { makePal(false, "orange") }
+val LocalPal = staticCompositionLocalOf { makePal(false, "mono") }

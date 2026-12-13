@@ -85,7 +85,7 @@ data class Settings(
     val tr: Trainer = Trainer(),
     val rp: Ramp = Ramp(),
     val theme: ThemeMode = ThemeMode.DARK,
-    val pal: String = "orange",
+    val pal: String = "mono",
     val lang: String = "en",
     val nn: NoteNames = NoteNames.SCI
 ) {
@@ -137,6 +137,7 @@ fun tempoName(bpm: Int): String = NM.first { bpm < it.first }.second
 
 /** Colour palettes: [dark ac, hi, lo, light ac, hi, lo] as 0xRRGGBB. */
 val PALETTES: LinkedHashMap<String, IntArray> = linkedMapOf(
+    "mono" to intArrayOf(0xe6e8eb, 0xffffff, 0x8f949c, 0x1b1d20, 0x000000, 0x6a6f76),
     "orange" to intArrayOf(0xff8a1f, 0xffc247, 0xe0b98a, 0xf26a00, 0xe69500, 0x9a6b2f),
     "blue" to intArrayOf(0x3b9eff, 0x8fd0ff, 0xa9c8e8, 0x0a6ed1, 0x0090e0, 0x3d6a94),
     "green" to intArrayOf(0x2fd18b, 0x8ef0b8, 0xa6d9bd, 0x0d9060, 0x12a150, 0x3d7a5a),

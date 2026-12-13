@@ -48,10 +48,10 @@ fun TemplatesTab(model: AppModel) {
             Muted(model.t("songs_empty"), Modifier.fillMaxWidth().padding(top = 8.dp), 13.sp, TextAlign.Center)
         }
         model.songs.forEachIndexed { i, sg ->
-            val shape = RoundedCornerShape(18.dp)
+            val shape = RoundedCornerShape(Rad.panel)
             val cur = i == model.curSong
             Row(
-                Modifier.fillMaxWidth().clip(shape).background(p.sf, shape).border(if (cur) 2.dp else 1.dp, if (cur) p.ac else p.ln, shape),
+                Modifier.fillMaxWidth().clip(shape).background(p.sf2, shape).border(if (cur) 2.dp else 1.dp, if (cur) p.ac else p.ln, shape),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(

@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
@@ -58,14 +57,15 @@ fun StageOverlay(model: AppModel) {
     val p = LocalPal.current
     val cfg = LocalConfiguration.current
     Column(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(p.bg2, p.bg))).swallowTouches()
+        Modifier.fillMaxSize().background(p.bg).swallowTouches()
             .windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
         val sg = model.songs.getOrNull(model.curSong)
         Txt(if (sg != null) model.songName(sg) else "", color = p.mu, size = 24.sp, align = TextAlign.Center)
         androidx.compose.material3.Text(
-            "${model.s.bpm}", color = p.tx, fontWeight = FontWeight.Bold, letterSpacing = (-0.04).em, maxLines = 1,
+            "${model.s.bpm}", color = p.tx, fontWeight = FontWeight.Medium, letterSpacing = (-0.02).em, maxLines = 1,
+            style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"),
             fontSize = min(cfg.screenWidthDp * .38f, cfg.screenHeightDp * .42f).sp, lineHeight = min(cfg.screenWidthDp * .38f, cfg.screenHeightDp * .42f).sp
         )
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -85,18 +85,18 @@ fun TempoSheet(model: AppModel) {
         Modifier.fillMaxSize().background(Color(0x8C000000)).swallowTouches().clickable(interactionSource = null, indication = null) { model.sheetOpen = false },
         contentAlignment = Alignment.BottomCenter
     ) {
-        val shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+        val shape = RoundedCornerShape(topStart = Rad.panel, topEnd = Rad.panel)
         Column(
             Modifier.fillMaxWidth().fillMaxHeight(.78f).clip(shape)
-                .background(Brush.verticalGradient(listOf(p.sf2, p.sf)), shape).border(1.dp, p.ln, shape)
+                .background(p.sf2, shape).border(1.dp, p.ln, shape)
                 .swallowTouches().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 12.dp).padding(top = 10.dp, bottom = 14.dp)
         ) {
             Box(Modifier.align(Alignment.CenterHorizontally).width(40.dp).heightIn(min = 4.dp).clip(RoundedCornerShape(2.dp)).background(p.ln).size(40.dp, 4.dp))
-            Txt(model.t("tempo"), Modifier.padding(start = 4.dp, top = 10.dp, bottom = 8.dp), size = 18.sp, weight = FontWeight.Bold)
+            Txt(model.t("tempo"), Modifier.padding(start = 4.dp, top = 10.dp, bottom = 8.dp), size = 17.sp, weight = FontWeight.SemiBold)
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 TEMPO_RANGES.forEachIndexed { i, r ->
                     val on = bpm >= r.lo && bpm <= r.hi
-                    val rs = RoundedCornerShape(14.dp)
+                    val rs = RoundedCornerShape(Rad.control)
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(rs).background(if (on) p.ac.copy(alpha = .16f) else Color.Transparent, rs)
                             .border(1.dp, if (on) p.ac else p.ln, rs)
@@ -121,8 +121,8 @@ fun DialogHost(model: AppModel) {
     val d = model.dialog ?: return
     val p = LocalPal.current
     Box(Modifier.fillMaxSize().background(Color(0x99000000)).swallowTouches().windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp), contentAlignment = Alignment.Center) {
-        val shape = RoundedCornerShape(20.dp)
-        Column(Modifier.fillMaxWidth().clip(shape).background(p.sf, shape).border(1.dp, p.ln, shape).padding(18.dp)) {
+        val shape = RoundedCornerShape(Rad.panel)
+        Column(Modifier.fillMaxWidth().clip(shape).background(p.sf2, shape).border(1.dp, p.ln, shape).padding(18.dp)) {
             Txt(d.title, size = 18.sp, weight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
             Muted(d.text, Modifier.padding(bottom = 14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -139,7 +139,7 @@ fun ToastHost(model: AppModel) {
     val p = LocalPal.current
     LaunchedEffect(t.id) { delay(t.ms); model.dismissToast(t.id) }
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(bottom = 90.dp), contentAlignment = Alignment.BottomCenter) {
-        val shape = RoundedCornerShape(12.dp)
+        val shape = RoundedCornerShape(Rad.control)
         Box(Modifier.padding(horizontal = 16.dp).clip(shape).background(p.tx, shape).padding(horizontal = 16.dp, vertical = 10.dp)) {
             Txt(t.text, color = p.bg, size = 15.sp, align = TextAlign.Center)
         }

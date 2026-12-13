@@ -31,17 +31,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -135,7 +131,7 @@ private fun Pads(model: AppModel) {
     val s = model.s
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         s.sm.forEachIndexed { i, on ->
-            val shape = RoundedCornerShape(10.dp)
+            val shape = RoundedCornerShape(Rad.control)
             Box(
                 Modifier.weight(1f).height(48.dp).clip(shape)
                     .background(if (on) p.lo else p.sf, shape)
@@ -174,11 +170,11 @@ private fun Hero(model: AppModel) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val heroDp = heroHeight(s.vis, cfg.screenHeightDp)
-    val shape = RoundedCornerShape(30.dp)
+    val shape = RoundedCornerShape(Rad.panel)
 
     Box(
         Modifier.fillMaxWidth().height(heroDp.dp).clip(shape)
-            .background(Brush.verticalGradient(listOf(p.h1, p.h2)), shape)
+            .background(p.sf, shape)
             .border(1.dp, p.hbd, shape)
             .pointerInput(s.vis) {
                 if (s.vis != Vis.PEND) return@pointerInput
@@ -215,7 +211,7 @@ private fun Hero(model: AppModel) {
             }
             val g = v.glow
             if (g > 0f) drawRoundRect(
-                p.ac.copy(alpha = min(1f, g * 1.4f)), cornerRadius = CornerRadius(30.dp.toPx()),
+                p.ac.copy(alpha = min(1f, g * 1.4f)), cornerRadius = CornerRadius(Rad.panel.toPx()),
                 style = Stroke(1.5.dp.toPx())
             )
         }
@@ -226,17 +222,17 @@ private fun Hero(model: AppModel) {
         ) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 androidx.compose.material3.Text(
-                    "${s.bpm}", color = p.hbpm, fontSize = min(54f, cfg.screenWidthDp * .13f).sp, fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.04).em, maxLines = 1
+                    "${s.bpm}", color = p.tx, fontSize = min(54f, cfg.screenWidthDp * .13f).sp, fontWeight = FontWeight.Medium,
+                    letterSpacing = (-0.02).em, maxLines = 1, style = TextStyle(fontFeatureSettings = "tnum")
                 )
-                Txt("BPM", color = p.ac, size = 12.sp, weight = FontWeight.Bold)
+                Txt("BPM", color = p.mu, size = 12.sp, weight = FontWeight.Medium)
             }
-            val tshape = RoundedCornerShape(20.dp)
+            val tshape = RoundedCornerShape(Rad.control)
             Box(
-                Modifier.heightIn(min = 40.dp).clip(tshape).background(p.hbtn, tshape).border(1.dp, p.hbtnb, tshape)
+                Modifier.heightIn(min = 40.dp).clip(tshape).border(1.dp, p.hbtnb, tshape)
                     .clickable { model.sheetOpen = true }.padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center
-            ) { Txt("${tempoName(s.bpm)} ▾", color = p.hi, size = 15.sp, weight = FontWeight.SemiBold, maxLines = 1) }
+            ) { Txt("${tempoName(s.bpm)} ▾", size = 15.sp, weight = FontWeight.Medium, maxLines = 1) }
         }
         if (model.playing && v.silent) {
             Box(Modifier.fillMaxWidth().padding(top = 70.dp), contentAlignment = Alignment.TopCenter) {
@@ -249,91 +245,71 @@ private fun Hero(model: AppModel) {
 private fun heroHeight(vis: Vis, screenH: Int): Float =
     if (vis == Vis.OFF) 92f else (screenH * .33f).coerceIn(236f, 400f)
 
-private val WOOD_TOP = Color(0xFF86532C)
-private val WOOD_MID = Color(0xFF62381B)
-private val WOOD_BOT = Color(0xFF3F2312)
-
+/** The metronome drawn as a technical drawing: outline, fine scale, plain arm and weight. */
 private fun DrawScope.drawPendulum(s: Settings, armDeg: Float, dragging: Boolean, p: Pal, tm: TextMeasurer) {
     val dp = density
     val g = Geo(size.width, size.height, dp)
     val h = g.h
     val cx = g.cx
+    val hair = 1 * dp
 
-    // wooden body (trapezoid) with scale
+    // body outline (trapezoid)
     val bh = .667f * h
     val bw = .587f * h
-    val bBottom = h + 2 * dp
-    val bTop = bBottom - bh
+    val bBottom = h - 8 * dp
+    val bTop = h - bh
     val bLeft = cx - bw / 2
     val body = Path().apply {
         moveTo(bLeft + bw * .27f, bTop); lineTo(bLeft + bw * .73f, bTop); lineTo(bLeft + bw, bBottom); lineTo(bLeft, bBottom); close()
     }
-    clipPath(body) {
-        drawRect(Brush.verticalGradient(0f to WOOD_TOP, .55f to WOOD_MID, 1f to WOOD_BOT, startY = bTop, endY = bBottom), Offset(bLeft, bTop), Size(bw, bh))
-        drawRect(
-            Brush.horizontalGradient(
-                0f to Color(0x8C000000), .15f to Color.Transparent, .33f to Color(0x1FFFE2B4), .52f to Color.Transparent,
-                .8f to Color(0x33000000), 1f to Color(0x94000000), startX = bLeft, endX = bLeft + bw
-            ), Offset(bLeft, bTop), Size(bw, bh)
-        )
-        val slotTop = bTop + 16 * dp
-        val slotBot = bBottom - 34 * dp
-        drawRoundRect(Color(0xFFC79A4E), Offset(cx - 8 * dp, slotTop - 2 * dp), Size(16 * dp, slotBot - slotTop + 4 * dp), CornerRadius(8 * dp))
-        drawRoundRect(Color(0xFF0B0603), Offset(cx - 6 * dp, slotTop), Size(12 * dp, slotBot - slotTop), CornerRadius(6 * dp))
-        // ticks every 20 BPM on both sides of the slot
-        val tickLen = 46f * dp * .36f
-        val tick = Color(0xB3FFECC8)
-        var b = Bpm.MIN
-        while (b <= Bpm.MAX) {
-            val y = g.yOf(b)
-            if (y >= slotTop && y <= slotBot) {
-                drawLine(tick, Offset(cx - 23 * dp, y), Offset(cx - 23 * dp + tickLen, y), 1.5f * dp)
-                drawLine(tick, Offset(cx + 23 * dp - tickLen, y), Offset(cx + 23 * dp, y), 1.5f * dp)
-            }
-            b += 20
+    drawPath(body, p.sf2)
+    drawPath(body, p.hbtnb, style = Stroke(1.5f * dp))
+
+    // scale: a tick every 10 BPM, longer every 20
+    var b = Bpm.MIN
+    while (b <= Bpm.MAX) {
+        val y = g.yOf(b)
+        if (y >= bTop + 10 * dp && y <= bBottom - 28 * dp) {
+            val major = (b - Bpm.MIN) % 20 == 0
+            val len = (if (major) 14f else 7f) * dp
+            val c = if (major) p.hmu else p.hln
+            drawLine(c, Offset(cx - 9 * dp - len, y), Offset(cx - 9 * dp, y), hair)
+            drawLine(c, Offset(cx + 9 * dp, y), Offset(cx + 9 * dp + len, y), hair)
         }
-        // numerals
-        val k = bh / 200f
-        val style = TextStyle(color = Color(0xD9FFECC8), fontSize = (10f * k).toSp(), fontWeight = FontWeight.SemiBold)
-        for (n in intArrayOf(60, 100, 140, 180, 220, 260, 300)) {
-            val lay = tm.measure(n.toString(), style)
-            drawText(lay, topLeft = Offset(bLeft + 62 * k - lay.size.width, g.yOf(n) + 3.5f * k - lay.firstBaseline))
-        }
+        b += 10
+    }
+    // numerals
+    val k = bh / 200f
+    val style = TextStyle(color = p.hmu, fontSize = (10f * k).toSp(), fontFeatureSettings = "tnum")
+    for (n in intArrayOf(60, 100, 140, 180, 220, 260, 300)) {
+        val lay = tm.measure(n.toString(), style)
+        drawText(lay, topLeft = Offset(bLeft + 62 * k - lay.size.width, g.yOf(n) + 3.5f * k - lay.firstBaseline))
     }
 
-    // base
+    // base line
     val baseW = .787f * h
-    val base = Path().apply {
-        addRoundRect(RoundRect(cx - baseW / 2, h - 16 * dp, cx + baseW / 2, h + 1f, CornerRadius(8 * dp), CornerRadius(8 * dp), CornerRadius.Zero, CornerRadius.Zero))
-    }
-    drawPath(base, Brush.verticalGradient(listOf(Color(0xFF8F5A31), Color(0xFF4B2A14)), startY = h - 16 * dp, endY = h))
+    drawLine(p.hbtnb, Offset(cx - baseW / 2, bBottom), Offset(cx + baseW / 2, bBottom), 2 * dp)
 
     // arm + weight
     rotate(armDeg, pivot = Offset(cx, h)) {
-        val aw = 5 * dp
-        drawRect(
-            Brush.horizontalGradient(0f to Color(0xFF767C86), .45f to Color(0xFFECEFF4), 1f to Color(0xFF69707A), startX = cx - aw / 2, endX = cx + aw / 2),
-            Offset(cx - aw / 2, h - g.armH), Size(aw, g.armH)
-        )
+        val pivotY = h - 20 * dp
+        drawLine(p.tx, Offset(cx, h - g.armH), Offset(cx, pivotY), 2 * dp)
         val wy = h - g.dist(s.bpm) - g.wh / 2
         val wx = cx - g.ww / 2
-        val ac = if (dragging) lerp(p.ac, Color.White, .18f) else p.ac
-        val wp = Path().apply {
-            addRoundRect(RoundRect(wx, wy, wx + g.ww, wy + g.wh, CornerRadius(7 * dp), CornerRadius(7 * dp), CornerRadius(9 * dp), CornerRadius(9 * dp)))
-        }
-        drawPath(Path().apply { addPath(wp, Offset(0f, 3 * dp)) }, Color(0x59000000))
-        drawPath(wp, Brush.verticalGradient(0f to lerp(ac, Color.White, .4f), .55f to ac, 1f to lerp(ac, Color.Black, .25f), startY = wy, endY = wy + g.wh))
-        drawLine(Color(0x8CFFFFFF), Offset(wx + 4 * dp, wy + 1.2f * dp), Offset(wx + g.ww - 4 * dp, wy + 1.2f * dp), 1.2f * dp)
-        drawCircle(
-            Brush.radialGradient(listOf(lerp(ac, Color.White, .4f), lerp(ac, Color.Black, .35f)), center = Offset(cx - 1.5f * dp, wy + g.wh / 2 - 1.5f * dp), radius = 5 * dp),
-            4 * dp, Offset(cx, wy + g.wh / 2)
+        val corner = CornerRadius(2 * dp)
+        drawRoundRect(p.ac, Offset(wx, wy), Size(g.ww, g.wh), corner)
+        // reading mark across the middle of the weight
+        drawLine(p.on, Offset(wx + 6 * dp, wy + g.wh / 2), Offset(wx + g.ww - 6 * dp, wy + g.wh / 2), 1.5f * dp)
+        if (dragging) drawRoundRect(
+            p.ac, Offset(wx - 4 * dp, wy - 4 * dp), Size(g.ww + 8 * dp, g.wh + 8 * dp), corner, style = Stroke(1.5f * dp)
         )
     }
 
     // pivot
-    val pc = Offset(cx, h - 3 * dp)
-    drawCircle(Color(0xFF4A2C14), 26 * dp, pc)
-    drawCircle(Brush.radialGradient(0f to Color(0xFFF6DC9A), .55f to Color(0xFFBD8D41), 1f to Color(0xFF6E4C1D), center = Offset(pc.x - 7 * dp, pc.y - 8 * dp), radius = 34 * dp), 23 * dp, pc)
+    val pc = Offset(cx, h - 20 * dp)
+    drawCircle(p.sf2, 7 * dp, pc)
+    drawCircle(p.tx, 7 * dp, pc, style = Stroke(2 * dp))
+    drawCircle(p.tx, 2 * dp, pc)
 }
 
 /** The "ring" and "bar" pictures: the bar as a circle or a line with a moving cursor. */
@@ -375,7 +351,7 @@ private fun DrawScope.paintRingBar(s: Settings, ph: Float, bi: Int, p: Pal) {
         }
         val a = s.acc.getOrNull(i) ?: Acc.MF
         val rad = when (a) { Acc.F -> 9f; Acc.MF -> 6.5f; Acc.P -> 4.5f; Acc.MUTE -> 4f } * dp
-        dot(pos(i.toFloat() / n, false), rad, if (a == Acc.MUTE) p.hmu else p.hi, i == bi, a == Acc.MUTE)
+        dot(pos(i.toFloat() / n, false), rad, if (i == bi && a != Acc.MUTE) p.ac else p.hmu, i == bi, a == Acc.MUTE)
     }
     for (j in 0 until m) {
         val f = j.toFloat() / m
@@ -401,7 +377,7 @@ private fun Dots(model: AppModel) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         s.acc.forEachIndexed { i, a ->
             val on = model.playing && cur == i
-            val shape = RoundedCornerShape(5.dp)
+            val shape = RoundedCornerShape(2.dp)
             Box(
                 Modifier.weight(1f).height(40.dp)
                     .semantics { contentDescription = model.t("beat_aria", i + 1, model.t("acc_${a.key}")) }
@@ -410,8 +386,8 @@ private fun Dots(model: AppModel) {
             ) {
                 val hh = when (a) { Acc.F -> 22; Acc.MF -> 14; Acc.P -> 8; Acc.MUTE -> 6 }.dp
                 val m = Modifier.fillMaxWidth().height(hh)
-                if (a == Acc.MUTE) Box(m.border(2.dp, if (on) p.hi else p.mu, shape))
-                else Box(m.background((if (on) p.hi else p.ac).copy(alpha = if (a == Acc.P && !on) .5f else 1f), shape))
+                if (a == Acc.MUTE) Box(m.border(1.dp, if (on) p.ac else p.mu, shape))
+                else Box(m.background(if (on) p.ac else p.mu.copy(alpha = if (a == Acc.P) .35f else .6f), shape))
             }
         }
     }
@@ -482,11 +458,8 @@ private fun Dial(model: AppModel) {
 private fun DrawScope.drawDial(bpm: Int, side: Int, p: Pal, tm: TextMeasurer) {
     val k = size.width / 240f
     val c = Offset(120f * k, 120f * k)
-    drawCircle(
-        Brush.radialGradient(listOf(p.k1, p.k2), center = Offset(120f * k, 85.2f * k), radius = 162.4f * k),
-        116f * k, c
-    )
-    drawCircle(p.ln, 116f * k, c, style = Stroke(2f * k))
+    drawCircle(p.sf2, 116f * k, c)
+    drawCircle(p.hbtnb, 116f * k, c, style = Stroke(1.5f * k))
     rotate(bpm * 6f, pivot = c) {
         for (i in 0 until 60) {
             val long = i % 5 == 0
@@ -494,23 +467,20 @@ private fun DrawScope.drawDial(bpm: Int, side: Int, p: Pal, tm: TextMeasurer) {
             val len = if (zero) 28f else if (long) 20f else 12f
             rotate(i * 6f, pivot = c) {
                 drawLine(
-                    if (zero) p.ac else if (long) p.tx else p.mu,
+                    if (zero) p.ac else if (long) p.mu else p.hln,
                     Offset(120f * k, (120f - 111f) * k), Offset(120f * k, (120f - 111f + len) * k),
-                    (if (zero) 5f else if (long) 3f else 2f) * k, StrokeCap.Round
+                    (if (zero) 4f else if (long) 2f else 1.5f) * k, StrokeCap.Butt
                 )
             }
         }
     }
-    drawCircle(
-        Brush.radialGradient(listOf(p.k1, p.k2), center = Offset(104f * k, 88f * k), radius = 128f * k),
-        80f * k, c
-    )
-    drawCircle(p.ln, 80f * k, c, style = Stroke(2f * k))
+    drawCircle(p.sf, 80f * k, c)
+    drawCircle(p.ln, 80f * k, c, style = Stroke(1.5f * k))
     if (side != 0) {
         val tl = Offset(c.x - 80f * k, c.y - 80f * k)
         drawArc(p.ac.copy(alpha = .2f), if (side < 0) 90f else 270f, 180f, true, tl, Size(160f * k, 160f * k))
     }
-    val st = TextStyle(color = p.mu, fontSize = (28f * k).toSp(), fontWeight = FontWeight.SemiBold)
+    val st = TextStyle(color = p.mu, fontSize = (28f * k).toSp(), fontWeight = FontWeight.Normal)
     for ((txt, x) in listOf("−" to 120f - 58f, "+" to 120f + 58f)) {
         val lay = tm.measure(txt, st)
         drawText(lay, topLeft = Offset(x * k - lay.size.width / 2f, 130f * k - lay.firstBaseline))
@@ -529,14 +499,10 @@ private fun PlayButton(model: AppModel, sizeDp: androidx.compose.ui.unit.Dp, mod
             .clickable { model.toggle() }
     ) {
         val sz = size.width
-        drawCircle(p.ac.copy(alpha = .22f), sz * .62f, Offset(sz / 2, sz / 2))
-        drawCircle(
-            Brush.radialGradient(0f to lerp(p.ac, Color.White, .35f), .55f to p.ac, 1f to lerp(p.ac, Color.Black, .2f), center = Offset(sz * .35f, sz * .28f), radius = sz * .9f),
-            sz / 2, Offset(sz / 2, sz / 2)
-        )
+        drawCircle(p.ac, sz / 2, Offset(sz / 2, sz / 2))
         if (playing) {
             val a = sz * .30f
-            drawRoundRect(p.on, Offset((sz - a) / 2, (sz - a) / 2), Size(a, a), CornerRadius(3.dp.toPx()))
+            drawRoundRect(p.on, Offset((sz - a) / 2, (sz - a) / 2), Size(a, a), CornerRadius(1.dp.toPx()))
         } else {
             val iw = sz * .32f; val ih = sz * .38f
             val left = (sz - iw) / 2 + .1f * iw; val topY = (sz - ih) / 2
