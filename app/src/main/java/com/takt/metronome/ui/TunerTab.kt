@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -160,8 +161,8 @@ private fun History(model: AppModel, bass: Path, treble: Path, tm: TextMeasurer)
             histLines(p, k, 6f, 56f)
             drawLine(p.mu.copy(alpha = .7f), Offset(6f * k, (HG_YT - 4 * HG_G) * k), Offset(6f * k, (HG_YT + 6 * HG_G) * k), 1.2f * k)
             scale(k, k, pivot = Offset.Zero) {
-                androidx.compose.ui.graphics.drawscope.translate(0f, HG_YT - TunerMath.STAFF_Y0) { drawPath(treble, p.tx) }
-                androidx.compose.ui.graphics.drawscope.translate(0f, HG_YT + 6 * HG_G - TunerMath.STAFF_Y0) { drawPath(bass, p.tx) }
+                translate(0f, HG_YT - TunerMath.STAFF_Y0) { drawPath(treble, p.tx) }
+                translate(0f, HG_YT + 6 * HG_G - TunerMath.STAFF_Y0) { drawPath(bass, p.tx) }
             }
         }
         Box(Modifier.weight(1f).height(176.dp).horizontalScroll(scroll)) {
